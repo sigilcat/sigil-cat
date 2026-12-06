@@ -387,11 +387,13 @@ body.book header .home { justify-self: start; }
 .ach-reveal .words { display: grid; gap: 5px; text-align: left; }
 .ach-reveal small { font-size: 9px; font-weight: 800; letter-spacing: .3em; line-height: 1; color: #a77a22; }
 .ach-reveal b { font-size: 17px; font-weight: 800; letter-spacing: .1em; line-height: 1.1; }
-/* the shimmer: an ink-to-gold band drawn through the letters once they have settled */
-.ach-reveal.shine b { background: linear-gradient(100deg, var(--dark) 0 41%, #b07a1d 45%, #eccb72 48%, #fff4cf 50%, #eccb72 52%, #b07a1d 55%, var(--dark) 59% 100%) 100% 0 / 300% 100% no-repeat;
-  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: reveal-sweep 1.15s cubic-bezier(.45, 0, .35, 1) both; }
-.ach-reveal.shine b .ch i { color: transparent; }
-@keyframes reveal-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+/* the shimmer: an ink-to-gold band passes through the letters once they have settled, one letter after the next (--n).
+   It is each letter's own colour, not a gold gradient clipped to the text: that clip dropped the whole name on iPhone
+   Safari the moment the shimmer began (the makers, 2026-12-05, screen recording: "the achievement text disappears after
+   just a moment ... every single achievement"). The name is ink again when it ends, and never invisible. */
+.ach-reveal { --shine-1: #b07a1d; --shine-2: #eccb72; --shine-3: #fff4cf; }
+.ach-reveal.shine b .ch i { animation: reveal-letter .62s ease-in-out both; animation-delay: calc(var(--n, 0) * 42ms); }
+@keyframes reveal-letter { 0%, 100% { color: var(--dark); } 30% { color: var(--shine-1); } 50% { color: var(--shine-3); } 70% { color: var(--shine-2); } 85% { color: var(--shine-1); } }
 /* the wax seal: a blob of wax (masked), its face struck with the achievement's mark, a glint that sweeps it */
 .wax { --size: 44px; position: relative; flex: none; display: grid; place-items: center; width: var(--size); height: var(--size);
   filter: drop-shadow(0 2px 1.5px rgba(70, 40, 10, .35)) drop-shadow(0 5px 7px rgba(70, 40, 10, .18)); }
@@ -411,7 +413,8 @@ body.book header .home { justify-self: start; }
 .ach-reveal.platinum .wax { --size: 62px; }
 .ach-reveal.platinum b { font-size: 24px; letter-spacing: .12em; }
 .ach-reveal.platinum small { color: #6d7480; letter-spacing: .4em; }
-.ach-reveal.platinum.shine b { background-image: linear-gradient(100deg, var(--dark) 0 40%, #6d7480 44%, #c9ced6 47%, #ffffff 50%, #c9ced6 53%, #6d7480 56%, var(--dark) 60% 100%); animation-iteration-count: 2; animation-duration: 1.3s; }
+.ach-reveal.platinum { --shine-1: #6d7480; --shine-2: #c9ced6; --shine-3: #ffffff; }
+.ach-reveal.platinum.shine b .ch i { animation-iteration-count: 2; animation-duration: .8s; }
 .ach-reveal.platinum.shine .wax .glint { animation-iteration-count: 2; animation-duration: 1.3s; }
 .ach-reveal .spark { position: absolute; width: 10px; height: 10px; opacity: 0; pointer-events: none;
   background: conic-gradient(from 45deg, transparent 0 20%, #fff 25%, transparent 30% 45%, #fff 50%, transparent 55% 70%, #fff 75%, transparent 80% 95%, #fff 100%);
@@ -420,8 +423,8 @@ body.book header .home { justify-self: start; }
 .ach-reveal.platinum.shine .spark { animation: spark-wink 1.1s ease-in-out both; } .ach-reveal.platinum.shine .spark.s2 { animation-delay: .35s; } .ach-reveal.platinum.shine .spark.s3 { animation-delay: .7s; }
 @keyframes spark-wink { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 50% { opacity: 1; transform: scale(1.25) rotate(45deg); } }
 @media (max-height: 560px) { .ach-reveal b { font-size: 15px; } .ach-reveal .wax { --size: 38px; } .ach-reveal.platinum b { font-size: 19px; } .ach-reveal.platinum .wax { --size: 50px; } }
-.ach-reveal.calm .wax, .ach-reveal.calm .wax *, .ach-reveal.calm b { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { .ach-reveal .wax .glint, .ach-reveal .spark, .ach-reveal.shine b { animation: none !important; } }
+.ach-reveal.calm .wax, .ach-reveal.calm .wax *, .ach-reveal.calm b, .ach-reveal.calm b .ch i { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .ach-reveal .wax .glint, .ach-reveal .spark, .ach-reveal.shine b .ch i { animation: none !important; } }
 
 /* ---- metals (playtest-2): the wax of the reveal and, once earned, the bonk tiers' seals in the book ----
    --m-face the surface, --m-deep the struck lines, --m-hi their lit edge, --m-rim the outer ring. */

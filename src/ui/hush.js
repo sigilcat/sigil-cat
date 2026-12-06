@@ -36,6 +36,7 @@ export function writeRunes(el, text, { plain = false, words = false, delay = 520
   if (plain) return 0;
   // unlettered signs (punctuation, digits) show as themselves at once
   const chars = [...el.querySelectorAll('.ch')];
+  chars.forEach((c, n) => c.style.setProperty('--n', n));      // the shimmer passes letter by letter (src/ui/hush.css .ach-reveal.shine)
   chars.forEach((c) => { if (!c.querySelector('svg')) c.classList.add('done'); });
   let i = 0;
   const next = () => { if (i < chars.length) { chars[i++].classList.add('done'); el._runes = setTimeout(next, step); } };
