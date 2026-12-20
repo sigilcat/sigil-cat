@@ -5,7 +5,8 @@
 // While a book is open the world is frozen (src/core/freeze.js: no render loop, physics, splat sorting, timers or
 // sound) and three's render lists are let go (rebuilt on the first frame back). Nothing that costs a download is
 // dropped, so closing is instant and every item is where it was. Escape or a click outside the sheet closes it
-// (e1112-41). The grimoire's "start over" (e1112-39) wipes the store after a confirm and reloads into a fresh game.
+// (e1112-41). The grimoire's "start over" (e1112-39) wipes the store after a confirm and reloads into a fresh game; its
+// "save code" (e1219-31) carries progress to another browser and back (src/ui/save-card.js).
 //   site.books.open('grimoire' | 'achievements')   site.books.close()   site.books.showing   (null or the book's name)
 // The content and look are the old pages' (src/ui/hush.css, .book rules); the achievements book has two views (playtest-3).
 import { store } from '../core/store.js';
@@ -16,6 +17,7 @@ import { markSvg } from './hush.js';
 import { wax, blank, dateOf } from './achievements.js';
 import { star } from './star.js';
 import { PIECES } from '../journey/graph.js';
+import { createSaveCard, freshPage } from './save-card.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -53,7 +55,7 @@ export function grimoireHTML() {
       <li>The music: made for this page with YuE2 by M-A-P (model weights <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>; non-commercial).</li>
     </ul>
   </section>
-  <p class="forget"><button type="button" class="start-over" data-start-over>start over</button></p>`,
+  <p class="forget"><button type="button" class="pill felt" data-save-code>save code</button><button type="button" class="start-over" data-start-over>start over</button></p>`,
   };
 }
 
@@ -123,6 +125,7 @@ export function createBooks(site) {
   // so Back closes the book instead of leaving the page. Closing it any other way steps back over that entry.
   let pushed = false, skipPop = 0;
   const calm = () => stage.reducedMotion;
+  const saveCard = createSaveCard({ store, calm, opener: () => sheet?.querySelector('[data-save-code]') });
 
   function render(name) {
     const b = BOOKS[name]();
@@ -142,7 +145,7 @@ export function createBooks(site) {
   }
   function open(name) {
     if (!BOOKS[name]) return false;
-    if (showing) { closeConfirm(); render(name); showing = name; sheet.focus({ preventScroll: true }); return true; }
+    if (showing) { closeConfirm(); saveCard.close(); render(name); showing = name; sheet.focus({ preventScroll: true }); return true; }
     if (!stage.loaded) return false;
     showing = name; opener = document.activeElement;
     // Freeze first: the sheet's own animation starts after, so it is the one thing on the page still moving.
@@ -160,6 +163,9 @@ export function createBooks(site) {
     pop.addEventListener('pointerdown', (e) => { pop.downOutside = e.target === pop; });
     pop.addEventListener('click', onClick);
     pop.addEventListener('keydown', onKey);
+    // a saved file dropped on the grimoire is taken; anywhere on a book, a dropped file must not replace the page
+    pop.addEventListener('dragover', (e) => e.preventDefault());
+    pop.addEventListener('drop', (e) => { e.preventDefault(); if (showing === 'grimoire' && !confirmEl) saveCard.take(e.dataTransfer?.files?.[0], pop); });
     sheet.focus({ preventScroll: true });
     try { history.pushState({ ...(history.state || {}), sigilBook: name }, ''); pushed = true; } catch { pushed = false; }
     pop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: calm() ? 160 : 200, easing: 'ease-out' });
@@ -168,6 +174,8 @@ export function createBooks(site) {
   }
   function close(fromBack = false) {
     if (!showing) return false;
+    if (saveCard.brought && saveCard.el) { pushed = false; return saveCard.back(); }     // a save was brought back: out of the book is into it
+    saveCard.close();
     if (pushed) { pushed = false; if (!fromBack) { skipPop++; history.back(); } }
     const was = pop, r = release;
     const closing = showing;
@@ -207,9 +215,7 @@ export function createBooks(site) {
   function startOver() {
     store.wipe();
     pushed = false;               // the fresh game replaces this entry; nothing to step back over
-    // a fresh game at the same address, without anything that asked for a book
-    const u = new URL(location.href); u.searchParams.delete('book');
-    location.replace(u.href);
+    freshPage();
   }
 
   // ---- the achievements book's two views (e1113-05) ----
@@ -228,14 +234,16 @@ export function createBooks(site) {
 
   function onClick(e) {
     const t = e.target;
+    if (saveCard.click(e)) return;
     if (t === pop && pop.downOutside) { close(); return; }                     // a click outside the sheet
     if (confirmEl && t === confirmEl) { closeConfirm(); return; }               // outside the confirm's card
-    const b = t.closest?.('[data-close], [data-book], [data-start-over], [data-keep], [data-wipe], [data-ach-view], [data-stamp]');
+    const b = t.closest?.('[data-close], [data-book], [data-save-code], [data-start-over], [data-keep], [data-wipe], [data-ach-view], [data-stamp]');
     if (!b) return;
     if (b.matches('[data-stamp]')) peek(b);
     else if (b.matches('[data-ach-view]')) switchView();
     else if (b.matches('[data-close]')) close();
     else if (b.matches('[data-book]')) { e.preventDefault(); open(b.dataset.book); }
+    else if (b.matches('[data-save-code]')) saveCard.open(pop);
     else if (b.matches('[data-start-over]')) openConfirm();
     else if (b.matches('[data-keep]')) closeConfirm();
     else if (b.matches('[data-wipe]')) startOver();
@@ -243,11 +251,11 @@ export function createBooks(site) {
   // Back: the book closes (a confirm with it). The step back close() takes itself is skipped.
   addEventListener('popstate', () => { if (skipPop) { skipPop--; return; } if (showing) close(true); });
   // Escape: the confirm first, then the book (the input lock hands every Escape to input.onEscape)
-  input.onEscape.push(() => { if (!showing) return; if (!closeConfirm()) close(); });
+  input.onEscape.push(() => { if (!showing) return; if (!closeConfirm() && !(saveCard.el && saveCard.back())) close(); });
   // Tab stays inside the pop-up (the page under it is inert anyway).
   function onKey(e) {
     if (e.key !== 'Tab') return;
-    const scope = confirmEl || sheet, items = [...scope.querySelectorAll('button, a[href]')];
+    const scope = confirmEl || saveCard.el || sheet, items = [...scope.querySelectorAll('button, a[href], textarea')];
     if (!items.length) return;
     const i = items.indexOf(document.activeElement);
     if (e.shiftKey && i <= 0) { e.preventDefault(); items[items.length - 1].focus(); }

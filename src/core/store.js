@@ -41,6 +41,18 @@ function save() {
 }
 function flush() { clearTimeout(timer); if (stopped) return; try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* blocked */ } }
 addEventListener('pagehide', flush);
+// `epoch` marks a save that was brought back. Another tab still playing the one it replaced would write the old progress
+// over it: the older one gives way and reloads, the newer one writes itself again.
+// Always above every one this page has used and the one stored, whatever the device's clock has done since.
+let lastEpoch = 0;
+const storedEpoch = () => { try { return Number(JSON.parse(localStorage.getItem(KEY))?.epoch) || 0; } catch { return 0; } };
+const nextEpoch = () => (lastEpoch = Math.max(Date.now(), lastEpoch + 1, (data.epoch || 0) + 1, storedEpoch() + 1));
+addEventListener('storage', (e) => {
+  if (e.key !== KEY || !e.newValue || stopped) return;
+  let theirs = 0; try { theirs = JSON.parse(e.newValue).epoch || 0; } catch { return; }
+  const ours = data.epoch || 0;
+  if (theirs > ours) { stopped = true; location.reload(); } else if (theirs < ours) save();
+});
 
 const walk = (path, make) => {
   const keys = path.split('.');
@@ -63,6 +75,21 @@ export const store = {
   reset() { data = { migrated: 1 }; flush(); },
   // Start over for real (the grimoire, e1112-39): wipe, then never write again on this page, so nothing still running
   // (a keepsake saving its place on the way out) can put any of it back before the reload.
-  wipe() { data = { migrated: 1 }; flush(); stopped = true; },
+  wipe() { data = { migrated: 1, epoch: nextEpoch() }; flush(); stopped = true; },     // (the mark: another open tab gives way too)
+  // Another save takes this one's place (a save code or file, src/ui/save-card.js): written now, and nothing from this
+  // page is written after it; the page reloads into it. False when the browser will not store it, or holds a save this
+  // page could not read or put aside (nothing has changed). Until that reload the old one is still in memory: unbring()
+  // puts it back, and is false when the browser will not take it (then the new one stays).
+  bring(next) {
+    if (stopped) return false;
+    flush();
+    try { localStorage.setItem(KEY, JSON.stringify({ ...next, epoch: nextEpoch() })); } catch { return false; }
+    clearTimeout(timer); stopped = true; return true;
+  },
+  unbring() {
+    const epoch = nextEpoch();
+    try { localStorage.setItem(KEY, JSON.stringify({ ...data, epoch })); } catch { return false; }
+    data.epoch = epoch; stopped = false; return true;
+  },
   get all() { return data; },
 };

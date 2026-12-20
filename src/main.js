@@ -26,6 +26,7 @@ import { createAchievements } from './ui/achievements.js';
 import { createFreeze } from './core/freeze.js';
 import { createShell } from './ui/shell.js';
 import { createBooks } from './ui/books.js';
+import { bringBack } from './core/bring-back.js';
 import { createZoom } from './ui/zoom.js';
 import { createSettings } from './ui/settings.js';
 import { createInfo } from './ui/info.js';
@@ -266,6 +267,7 @@ const buttered = !!store.get('butterman.buttered');
   } catch (e) { if (statusEl) statusEl.textContent = 'he could not come: ' + e.message; console.error(e); }
 })();
 site.ready = eggsReady;
+bringBack(site);   // a save code's things, given to him behind the doors
 site.achievements = createAchievements(site);
 // The Journey (docs/journey/design.md): the cat's hints, the last page, the ending and the room card; its parts load after the page is up
 site.journey = createJourney(site);

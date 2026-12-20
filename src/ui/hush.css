@@ -698,3 +698,62 @@ body.galaxy-showing #footer .fl .set-mark, body.noscope-showing #footer .fl .set
 .info-link { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 12px; color: var(--dark); font-weight: 800; text-decoration: none; white-space: nowrap; }
 .info-link svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 420px) { .info-links { grid-template-columns: 1fr; } }
+
+/* ==== the save code (2026-12-19, e1219-31; src/ui/save-card.js): the start-over confirm's card, a save side and a bring-back side ==== */
+.forget { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; }
+.book .forget .start-over { min-height: 44px; }
+.sc-card { position: relative; width: 100%; max-width: 480px; }
+.sc-card.wide { max-width: 800px; }
+.sc-card p { margin: 0; text-wrap: balance; }
+.sc-card p:empty { display: none; }
+.sc-side { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.sc-side + .sc-side { margin-top: 22px; padding-top: 22px; border-top: 1px dashed rgba(43, 39, 36, .28); }
+.sc-side.none { opacity: .78; }
+.sc-h { margin: 0; font: 800 12px/1.3 var(--type); font-stretch: 125%; letter-spacing: .14em; color: var(--dark); }
+.sc-card p.sc-ok { font-size: 13px; line-height: 1.45; font-weight: 600; }
+.sc-card p.sc-bad { font-size: 13px; line-height: 1.45; font-weight: 600; color: #8a2f19; }
+.sc-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.sc-in { box-sizing: border-box; width: 100%; min-height: 46px; padding: 11px 14px; resize: none; border: 1.5px solid var(--line); border-radius: 12px; background: #fffaf4; color: var(--ink); outline: none;
+  text-transform: none; font: 600 16px/1.35 var(--type); font-stretch: 100%; letter-spacing: .03em; -webkit-user-select: text; user-select: text; }
+.sc-in::placeholder { color: #756a5f; font-weight: 500; opacity: 1; }
+.sc-in:focus-visible { border-color: var(--dark); box-shadow: 0 0 0 3px var(--glow); }
+.sc-in[aria-invalid=true] { border-color: #9b3a22; }
+.sc-link { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--dark); text-decoration: underline; text-decoration-color: rgba(43, 39, 36, .35); text-underline-offset: 3px; cursor: pointer;
+  text-transform: none; letter-spacing: .02em; font: 600 13px/1.4 var(--type); font-stretch: 100%; }
+.sc-link:focus-visible, .sc-card .pill:focus-visible { outline: 2px solid var(--dark); outline-offset: 3px; }
+.sc-card .felt:focus-visible { border-radius: 999px; }
+.sc-card h2:focus { outline: none; }
+.sc-x { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; color: var(--soft); cursor: pointer; }
+.sc-x svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.4; fill: none; stroke-linecap: round; }
+.sc-copy { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; font-size: 16px; }
+/* the code: six felt patches; a press on any of them selects it whole */
+.sc-tiles { display: grid; grid-template-columns: repeat(3, max-content); justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; -webkit-user-select: all; user-select: all; }
+.sc-tiles li { position: relative; padding: 11px 13px; border-radius: 10px; border: 1.5px solid var(--line); background: linear-gradient(180deg, #fffaf4, var(--felt)); color: var(--ink);
+  font: 800 17px/1 var(--type); font-stretch: 112%; letter-spacing: .1em; font-variant-numeric: tabular-nums slashed-zero; }
+.sc-tiles li::after { content: ""; position: absolute; inset: 2.5px; border-radius: 7px; border: 1px dashed var(--stitch); }
+/* what is here beside what is coming in */
+.sc-vs { width: 100%; border-collapse: collapse; text-transform: none; letter-spacing: .02em; font: 500 13.5px/1.3 var(--type); font-stretch: 100%; color: var(--dark); }
+.sc-vs th, .sc-vs td { padding: 8px 6px; border-top: 1px solid rgba(43, 39, 36, .14); text-align: right; font-weight: 500; }
+.sc-vs thead th, .sc-vs thead td { border: 0; color: #6d6359; font-size: 12.5px; }
+.sc-vs tbody th { text-align: left; }
+.sc-vs td:last-child { font-weight: 800; }
+.sc-vs .less { color: #8a2f19; }
+@media (min-width: 701px) {
+  .sc-card.wide .sc-sides { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 18px; }
+  .sc-card.wide .sc-side + .sc-side { margin: 0; padding: 0 0 0 28px; border-top: 0; border-left: 1px dashed rgba(43, 39, 36, .28); align-self: stretch; }
+}
+/* a phone on its side: its own arrangement, nothing to scroll */
+@media (max-height: 500px) and (orientation: landscape) {
+  .sc-over { padding: 8px 16px; }
+  .sc-card, .sc-card.wide { max-width: 740px; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); padding: 16px 20px; }
+  .sc-card.slim { max-width: 480px; }
+  .sc-card h2 { margin: 0 40px 10px; font-size: 13.5px; }
+  .sc-card.wide .sc-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: start; margin-top: 0; }
+  .sc-side { gap: 9px; }
+  .sc-card.wide .sc-side + .sc-side { margin: 0; padding: 0 0 0 22px; border-top: 0; border-left: 1px dashed rgba(43, 39, 36, .28); align-self: stretch; }
+  .sc-card p { font-size: 13px; line-height: 1.45; }
+  .sc-x { top: 4px; right: 6px; }
+  .sc-tiles { gap: 6px; }
+  .sc-tiles li { padding: 10px; font-size: 15px; }
+  .sc-vs th, .sc-vs td { padding: 6px; font-size: 13px; }
+}
