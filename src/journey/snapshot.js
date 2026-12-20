@@ -18,7 +18,7 @@ import { wallClock } from '../core/page-scheduler.js';   // a frozen page (a boo
 export const CARD = {
   portrait: [1200, 1500], landscape: [1600, 900],
   paper: '#F7EDE3', ink: '#121212', soft: '#8d8378', dark: '#2b2724', room: '#fdf0e6', gold: '#c9a13b',
-  address: 'sigilcat.github.io/sigil-cat',
+  address: 'sigilcat.com',
   file: 'sigil-cat-room.png',
   flashMs: 260,                // the camera's flash as the card opens (none with reduced motion)
 };

@@ -83,13 +83,36 @@ export default function createParty(site) {
     input.lock('party',false);
     r.music?.();
     if(r.focus?.isConnected)r.focus.focus({preventScroll:true});
-    // Existing hat API: unit 7 replaces its art without any dependency on this module.
-    // The cake gives the party hat (and the rack to hang it on) and nothing else (playtest 2, gags lane).
     site.eggs.hat.wear('party',{gift:true});
-    effects=celebrate(site,stage.reducedMotion?PARTY.reducedSeconds:PARTY.celebrationSeconds);
-    if(audio.play(PARTY.toot,{gain:PARTY.tootGain}))toots++;
+    payoff();
     returns++;r.resolve(true);
   }
+  // The party itself: the hat (above: existing hat API, unit 7 replaces its art without any dependency on this module;
+  // the cake gives the party hat, and the rack to hang it on, and nothing else, playtest 2), the confetti and the toot.
+  function payoff() {
+    effects=celebrate(site,stage.reducedMotion?PARTY.reducedSeconds:PARTY.celebrationSeconds);
+    if(audio.play(PARTY.toot,{gain:PARTY.tootGain}))toots++;
+  }
+  // A reload or a closed tab during the crash screen (the makers, 2026-12-19, e1219-19: a player about to beat the game was
+  // stuck). The recipe saves the cake as eaten the moment the crash screen comes on, but the party hat came only on its
+  // return, so Dress Up and the ending were out of reach. The party is owed when the first cake is eaten and there is
+  // no party hat; it is given once the page is back (doors open, nothing else holding the stage, the sound on). It is
+  // read from the save, so a player stuck on an older build gets it on their next visit too.
+  const owed=()=>{const c=site.store.get('cakeChain')||{};return (c.eaten>0||c.phase==='eaten')&&!!site.rack&&!site.rack.owned().includes('party');};
+  let owedGiven=0;
+  // It waits for the player's first touch or key after the reload too: the sound can start only then, so the toot is heard.
+  const free=()=>audio.context()?.state==='running'&&site.shell?.revealed&&stage.loaded&&!input.locked&&!document.hidden&&!run&&!effects?.active&&!cat.hidden&&!cat.standIn&&!cat.popping&&!site.eggs.butterman?.running&&!site.eggs.hat?.busy;
+  site.ready?.then?.(async()=>{
+    if(!owed())return;
+    while(!free())await new Promise(r=>wallClock.setTimeout(r,250));
+    // Birthday was earned quietly on load (the cake is saved as eaten), so its reveal never played: it plays now.
+    // The hat goes on first: a rack built from nothing on the way back is built quietly (the page's restore silence),
+    // and a toot inside that silence would never sound.
+    if(!owed())return;
+    await site.eggs.hat.wear('party',{gift:true});
+    while(audio.diagnostics().restoring)await new Promise(r=>wallClock.setTimeout(r,50));
+    payoff();owedGiven++;site.achievements?.replay?.('birthday');
+  });
   function eatCake() {
     if(run)return run.promise;
     // A recipe should offer eating only in normal play. Refuse competing cinematics/pose swaps.
@@ -125,6 +148,6 @@ export default function createParty(site) {
     r.timer=wallClock.setTimeout(()=>reopen(r),PARTY.errorSeconds*1000);
     return r.promise;
   }
-  return {eatCake,get state(){return {active:!!run,reopening:!!run?.reopening,bonkable:!!run?.bonkable,bonks,returns,toots,effects:!!effects?.active,
+  return {eatCake,owed,get state(){return {owedGiven,active:!!run,reopening:!!run?.reopening,bonkable:!!run?.bonkable,bonks,returns,toots,effects:!!effects?.active,
     confetti:effects?.confetti||0,blower:!!effects?.blower,sides:effects?.sides||0};}};
 }

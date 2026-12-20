@@ -1,7 +1,7 @@
 # Sigil Cat
 
 A small black felt cat floating in the middle of one page. Spin him, bonk him, find his secrets.
-Live at **https://sigilcat.github.io/sigil-cat/**
+Live at **https://sigilcat.com/**
 
 ## Run it on your computer
 

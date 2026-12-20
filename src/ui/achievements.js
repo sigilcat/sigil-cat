@@ -247,6 +247,8 @@ export function createAchievements(site) {
     get queued() { return queue.length + (showing ? 1 : 0); }, get reveal() { return revealEl; }, get showing() { return showing; },
     get toast() { return revealEl; },   // the old name, for checks written before the reveal
     get chimes() { return chimes; }, get badge() { return badge; },
+    // an earned one's reveal again, for a reveal that never got to play (the party cut short by a reload, src/gags/party.js)
+    replay(id) { const a = byId.get(id); if (!a || !has(id) || queue.includes(a)) return false; queue.push(a); pump(); return true; },
     // #debug and the checks
     grant: (id, o) => unlock(id, o),
     // as though earned: the rest quietly, the last one out loud, and Platinum Cat follows it (meta) with its reveal.

@@ -2,8 +2,21 @@
 // is in try/catch, so a private window or blocked storage only means nothing sticks. Other tabs are not synced.
 //   store.get('sound.volume', 0.8)   store.set('keepsakes.cloud', { x: 0.2, y: 0.1 })   store.del('keepsakes.cloud')
 const KEY = 'sigilcat.v2';
-let data = {};
-try { data = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { data = {}; }
+// A saved value that cannot be read (cut short, or not ours) is put aside whole under LOST before anything new is
+// written, so the next save never replaces it with an empty one (e1219-32). The longest one is kept.
+const LOST = KEY + '.unreadable';
+let data = {}, timer = 0, stopped = false, raw = null;
+try { raw = localStorage.getItem(KEY); } catch { stopped = true; }   // storage that cannot be read is never written to
+if (raw) {
+  try { data = JSON.parse(raw); } catch { data = null; }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    data = {};
+    try { if ((localStorage.getItem(LOST) || '').length < raw.length) localStorage.setItem(LOST, raw); } catch { stopped = true; }   // no room to put it aside: leave it where it is
+  }
+}
+// Ask the browser not to clear this site's data when the device runs low on space. Silent where the browser decides by
+// itself (Chrome, Edge, Safari); Firefox would show the player a permission question over the page, so it is not asked there.
+if (!('mozInnerScreenX' in globalThis)) { try { navigator.storage?.persist?.().catch(() => {}); } catch { /* not offered */ } }
 
 // The first build kept a few loose keys; bring them along once so an early visitor keeps their bonks and sigils.
 if (!data.migrated) {
@@ -21,7 +34,6 @@ if (!data.migrated) {
   data.migrated = 1;
 }
 
-let timer = 0, stopped = false;
 function save() {
   if (stopped) return;
   clearTimeout(timer);
